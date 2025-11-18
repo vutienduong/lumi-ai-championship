@@ -9,6 +9,13 @@ import {
   Tool,
 } from '@modelcontextprotocol/sdk/types.js';
 
+// Import agents
+import { prAnalysisAgent, dailyBriefingAgent, oneOnOneAgent, sprintOutlookAgent } from './agents/lead';
+import { voiceSessionAgent, moodTrackingAgent, reflectionAgent } from './agents/care';
+import { giftFinderAgent, outfitBuilderAgent, priceScoutAgent } from './agents/shop';
+import { logger } from './utils/logger';
+import { ValidationError } from './utils/errors';
+
 // Load environment variables
 dotenv.config();
 
@@ -47,24 +54,28 @@ app.get('/api', (req: Request, res: Response) => {
   });
 });
 
-// Lumi Lead endpoints
+// ==================== Lumi Lead Endpoints ====================
+
 app.post('/api/lead/briefing', async (req: Request, res: Response) => {
   try {
     const { userId, timeWindowHours = 24 } = req.body;
 
-    // TODO: Implement actual briefing generation
+    if (!userId) {
+      throw new ValidationError('userId is required');
+    }
+
+    logger.info('Generating briefing', { userId, timeWindowHours });
+    const briefing = await dailyBriefingAgent.generateBriefing(userId, timeWindowHours);
+
     res.json({
       success: true,
-      briefing: {
-        summary: 'Daily briefing placeholder',
-        events: [],
-        metrics: {},
-      },
+      data: briefing,
     });
-  } catch (error) {
-    res.status(500).json({
+  } catch (error: any) {
+    logger.error('Briefing generation failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
       success: false,
-      error: 'Failed to generate briefing',
+      error: error.message || 'Failed to generate briefing',
     });
   }
 });
@@ -73,78 +84,416 @@ app.post('/api/lead/analyze-pr', async (req: Request, res: Response) => {
   try {
     const { userId, prText } = req.body;
 
-    // TODO: Implement actual PR analysis
+    if (!userId || !prText) {
+      throw new ValidationError('userId and prText are required');
+    }
+
+    logger.info('Analyzing PR', { userId, prTextLength: prText.length });
+    const analysis = await prAnalysisAgent.analyzePR(userId, prText);
+
     res.json({
       success: true,
-      analysis: {
-        summary: 'PR analysis placeholder',
-        riskScore: 0,
-        suggestions: [],
-      },
+      data: analysis,
     });
-  } catch (error) {
-    res.status(500).json({
+  } catch (error: any) {
+    logger.error('PR analysis failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
       success: false,
-      error: 'Failed to analyze PR',
+      error: error.message || 'Failed to analyze PR',
     });
   }
 });
 
-// Lumi Care endpoints
+app.post('/api/lead/one-on-one', async (req: Request, res: Response) => {
+  try {
+    const { userId, teamMemberId } = req.body;
+
+    if (!userId || !teamMemberId) {
+      throw new ValidationError('userId and teamMemberId are required');
+    }
+
+    logger.info('Preparing 1:1', { userId, teamMemberId });
+    const prep = await oneOnOneAgent.prepareOneOnOne(userId, teamMemberId);
+
+    res.json({
+      success: true,
+      data: prep,
+    });
+  } catch (error: any) {
+    logger.error('1:1 preparation failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Failed to prepare 1:1',
+    });
+  }
+});
+
+app.get('/api/lead/team-members', async (req: Request, res: Response) => {
+  try {
+    const userId = req.query.userId as string;
+
+    if (!userId) {
+      throw new ValidationError('userId is required');
+    }
+
+    const teamMembers = await oneOnOneAgent.getTeamMembers(userId);
+
+    res.json({
+      success: true,
+      data: teamMembers,
+    });
+  } catch (error: any) {
+    logger.error('Get team members failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Failed to get team members',
+    });
+  }
+});
+
+app.post('/api/lead/sprint-outlook', async (req: Request, res: Response) => {
+  try {
+    const { userId, sprintDays = 14 } = req.body;
+
+    if (!userId) {
+      throw new ValidationError('userId is required');
+    }
+
+    logger.info('Generating sprint outlook', { userId, sprintDays });
+    const outlook = await sprintOutlookAgent.generateOutlook(userId, sprintDays);
+
+    res.json({
+      success: true,
+      data: outlook,
+    });
+  } catch (error: any) {
+    logger.error('Sprint outlook generation failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Failed to generate sprint outlook',
+    });
+  }
+});
+
+app.get('/api/lead/velocity', async (req: Request, res: Response) => {
+  try {
+    const userId = req.query.userId as string;
+    const days = parseInt(req.query.days as string) || 7;
+
+    if (!userId) {
+      throw new ValidationError('userId is required');
+    }
+
+    const velocity = await dailyBriefingAgent.getVelocityTrend(userId, days);
+
+    res.json({
+      success: true,
+      data: velocity,
+    });
+  } catch (error: any) {
+    logger.error('Get velocity trend failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Failed to get velocity trend',
+    });
+  }
+});
+
+// ==================== Lumi Care Endpoints ====================
+
 app.post('/api/care/session', async (req: Request, res: Response) => {
   try {
-    const { userId, transcript } = req.body;
+    const { userId, audioData, transcript } = req.body;
 
-    // TODO: Implement actual care session
+    if (!userId) {
+      throw new ValidationError('userId is required');
+    }
+
+    if (!audioData && !transcript) {
+      throw new ValidationError('Either audioData or transcript is required');
+    }
+
+    logger.info('Processing care session', { userId, hasAudio: !!audioData });
+    const session = await voiceSessionAgent.processSession(userId, audioData, transcript);
+
     res.json({
       success: true,
-      session: {
-        reply: 'Care session placeholder',
-        emotionLabel: 'neutral',
-      },
+      data: session,
     });
-  } catch (error) {
-    res.status(500).json({
+  } catch (error: any) {
+    logger.error('Care session processing failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
       success: false,
-      error: 'Failed to process care session',
+      error: error.message || 'Failed to process care session',
     });
   }
 });
 
-app.post('/api/care/voice-to-text', async (req: Request, res: Response) => {
+app.get('/api/care/session-history', async (req: Request, res: Response) => {
   try {
-    const { audioData } = req.body;
+    const userId = req.query.userId as string;
+    const limit = parseInt(req.query.limit as string) || 10;
 
-    // TODO: Implement ElevenLabs transcription
+    if (!userId) {
+      throw new ValidationError('userId is required');
+    }
+
+    const history = await voiceSessionAgent.getSessionHistory(userId, limit);
+
     res.json({
       success: true,
-      transcript: 'Voice transcription placeholder',
+      data: history,
     });
-  } catch (error) {
-    res.status(500).json({
+  } catch (error: any) {
+    logger.error('Get session history failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
       success: false,
-      error: 'Failed to transcribe voice',
+      error: error.message || 'Failed to get session history',
     });
   }
 });
 
-// Lumi Shop endpoints
-app.post('/api/shop/recommend', async (req: Request, res: Response) => {
+app.get('/api/care/mood-timeline', async (req: Request, res: Response) => {
   try {
-    const { userId, query } = req.body;
+    const userId = req.query.userId as string;
+    const days = parseInt(req.query.days as string) || 30;
 
-    // TODO: Implement actual shopping recommendations
+    if (!userId) {
+      throw new ValidationError('userId is required');
+    }
+
+    const timeline = await moodTrackingAgent.getMoodTimeline(userId, days);
+
     res.json({
       success: true,
-      recommendations: {
-        products: [],
-        reasoning: 'Shopping recommendation placeholder',
-      },
+      data: timeline,
     });
-  } catch (error) {
-    res.status(500).json({
+  } catch (error: any) {
+    logger.error('Get mood timeline failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
       success: false,
-      error: 'Failed to generate recommendations',
+      error: error.message || 'Failed to get mood timeline',
+    });
+  }
+});
+
+app.post('/api/care/log-mood', async (req: Request, res: Response) => {
+  try {
+    const { userId, moodLabel, moodScore, notes } = req.body;
+
+    if (!userId || !moodLabel || moodScore === undefined) {
+      throw new ValidationError('userId, moodLabel, and moodScore are required');
+    }
+
+    await moodTrackingAgent.logMood(userId, moodLabel, moodScore, notes);
+
+    res.json({
+      success: true,
+      message: 'Mood logged successfully',
+    });
+  } catch (error: any) {
+    logger.error('Log mood failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Failed to log mood',
+    });
+  }
+});
+
+app.get('/api/care/mood-insights', async (req: Request, res: Response) => {
+  try {
+    const userId = req.query.userId as string;
+    const days = parseInt(req.query.days as string) || 30;
+
+    if (!userId) {
+      throw new ValidationError('userId is required');
+    }
+
+    const insights = await moodTrackingAgent.getMoodInsights(userId, days);
+
+    res.json({
+      success: true,
+      data: insights,
+    });
+  } catch (error: any) {
+    logger.error('Get mood insights failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Failed to get mood insights',
+    });
+  }
+});
+
+app.get('/api/care/reflections', async (req: Request, res: Response) => {
+  try {
+    const userId = req.query.userId as string;
+    const limit = parseInt(req.query.limit as string) || 5;
+
+    if (!userId) {
+      throw new ValidationError('userId is required');
+    }
+
+    const reflections = await reflectionAgent.getReflectionHistory(userId, limit);
+
+    res.json({
+      success: true,
+      data: reflections,
+    });
+  } catch (error: any) {
+    logger.error('Get reflections failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Failed to get reflections',
+    });
+  }
+});
+
+app.post('/api/care/reflection', async (req: Request, res: Response) => {
+  try {
+    const { userId, sessionId } = req.body;
+
+    if (!userId || !sessionId) {
+      throw new ValidationError('userId and sessionId are required');
+    }
+
+    const reflection = await reflectionAgent.generateReflectionCard(userId, sessionId);
+
+    res.json({
+      success: true,
+      data: reflection,
+    });
+  } catch (error: any) {
+    logger.error('Generate reflection failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Failed to generate reflection',
+    });
+  }
+});
+
+// ==================== Lumi Shop Endpoints ====================
+
+app.post('/api/shop/find-gifts', async (req: Request, res: Response) => {
+  try {
+    const { userId, query, persona } = req.body;
+
+    if (!userId || !query) {
+      throw new ValidationError('userId and query are required');
+    }
+
+    logger.info('Finding gifts', { userId, query });
+    const recommendations = await giftFinderAgent.findGifts(userId, query, persona);
+
+    res.json({
+      success: true,
+      data: recommendations,
+    });
+  } catch (error: any) {
+    logger.error('Gift finding failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Failed to find gifts',
+    });
+  }
+});
+
+app.post('/api/shop/build-outfit', async (req: Request, res: Response) => {
+  try {
+    const { userId, occasion, climate, budget, style } = req.body;
+
+    if (!userId || !occasion || !climate || !budget) {
+      throw new ValidationError('userId, occasion, climate, and budget are required');
+    }
+
+    logger.info('Building outfit', { userId, occasion, climate });
+    const outfit = await outfitBuilderAgent.buildOutfit(userId, {
+      occasion,
+      climate,
+      budget,
+      style,
+    });
+
+    res.json({
+      success: true,
+      data: outfit,
+    });
+  } catch (error: any) {
+    logger.error('Outfit building failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Failed to build outfit',
+    });
+  }
+});
+
+app.post('/api/shop/compare-price', async (req: Request, res: Response) => {
+  try {
+    const { productQuery } = req.body;
+
+    if (!productQuery) {
+      throw new ValidationError('productQuery is required');
+    }
+
+    logger.info('Comparing prices', { productQuery });
+    const comparison = await priceScoutAgent.comparePrice(productQuery);
+
+    res.json({
+      success: true,
+      data: comparison,
+    });
+  } catch (error: any) {
+    logger.error('Price comparison failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Failed to compare prices',
+    });
+  }
+});
+
+app.get('/api/shop/history', async (req: Request, res: Response) => {
+  try {
+    const userId = req.query.userId as string;
+    const limit = parseInt(req.query.limit as string) || 10;
+
+    if (!userId) {
+      throw new ValidationError('userId is required');
+    }
+
+    const history = await giftFinderAgent.getShoppingHistory(userId, limit);
+
+    res.json({
+      success: true,
+      data: history,
+    });
+  } catch (error: any) {
+    logger.error('Get shopping history failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Failed to get shopping history',
+    });
+  }
+});
+
+app.get('/api/shop/price-history', async (req: Request, res: Response) => {
+  try {
+    const productQuery = req.query.productQuery as string;
+    const days = parseInt(req.query.days as string) || 30;
+
+    if (!productQuery) {
+      throw new ValidationError('productQuery is required');
+    }
+
+    const history = await priceScoutAgent.getPriceHistory(productQuery, days);
+
+    res.json({
+      success: true,
+      data: history,
+    });
+  } catch (error: any) {
+    logger.error('Get price history failed', { error: error.message });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Failed to get price history',
     });
   }
 });
