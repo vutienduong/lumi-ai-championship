@@ -1,0 +1,360 @@
+{
+  "projectName": "lumi-ai-companion",
+  "version": "0.1.0",
+  "description": "Multi-persona AI companion with Lumi Lead, Care, and Shop",
+  "smartBuckets": [
+    {
+      "name": "lumi-pr-bucket",
+      "description": "Stores PR diffs, logs, and incident files for Lumi Lead",
+      "allowedFileTypes": ["text/plain", "application/json", "text/x-diff"],
+      "maxFileSize": 10485760,
+      "region": "auto"
+    },
+    {
+      "name": "lumi-care-bucket",
+      "description": "Stores voice transcripts, reflection exports, and anonymized notes",
+      "allowedFileTypes": ["application/json", "text/plain", "audio/mpeg", "audio/wav"],
+      "maxFileSize": 52428800,
+      "region": "auto"
+    },
+    {
+      "name": "lumi-shop-bucket",
+      "description": "Stores product catalog snapshots and cached search results",
+      "allowedFileTypes": ["application/json", "image/jpeg", "image/png"],
+      "maxFileSize": 10485760,
+      "region": "auto"
+    }
+  ],
+  "smartSQL": {
+    "schemas": [
+      {
+        "name": "lumi_core",
+        "tables": [
+          {
+            "name": "users",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "primaryKey": true,
+                "default": "gen_random_uuid()"
+              },
+              {
+                "name": "email",
+                "type": "TEXT",
+                "unique": true,
+                "nullable": false
+              },
+              {
+                "name": "name",
+                "type": "TEXT",
+                "nullable": false
+              },
+              {
+                "name": "role",
+                "type": "TEXT"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMP",
+                "default": "NOW()"
+              },
+              {
+                "name": "updated_at",
+                "type": "TIMESTAMP",
+                "default": "NOW()"
+              }
+            ],
+            "indexes": [
+              {
+                "name": "idx_users_email",
+                "columns": ["email"]
+              }
+            ]
+          },
+          {
+            "name": "work_events",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "primaryKey": true,
+                "default": "gen_random_uuid()"
+              },
+              {
+                "name": "user_id",
+                "type": "UUID",
+                "nullable": false
+              },
+              {
+                "name": "event_type",
+                "type": "TEXT",
+                "nullable": false
+              },
+              {
+                "name": "payload",
+                "type": "JSONB"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMP",
+                "default": "NOW()"
+              }
+            ],
+            "indexes": [
+              {
+                "name": "idx_work_events_user_created",
+                "columns": ["user_id", "created_at"]
+              },
+              {
+                "name": "idx_work_events_type",
+                "columns": ["event_type"]
+              }
+            ]
+          },
+          {
+            "name": "care_sessions",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "primaryKey": true,
+                "default": "gen_random_uuid()"
+              },
+              {
+                "name": "user_id",
+                "type": "UUID",
+                "nullable": false
+              },
+              {
+                "name": "transcript",
+                "type": "TEXT"
+              },
+              {
+                "name": "emotion_label",
+                "type": "TEXT"
+              },
+              {
+                "name": "summary",
+                "type": "TEXT"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMP",
+                "default": "NOW()"
+              }
+            ],
+            "indexes": [
+              {
+                "name": "idx_care_sessions_user_created",
+                "columns": ["user_id", "created_at"]
+              }
+            ]
+          },
+          {
+            "name": "mood_daily",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "primaryKey": true,
+                "default": "gen_random_uuid()"
+              },
+              {
+                "name": "user_id",
+                "type": "UUID",
+                "nullable": false
+              },
+              {
+                "name": "date",
+                "type": "DATE",
+                "nullable": false
+              },
+              {
+                "name": "mood_label",
+                "type": "TEXT"
+              },
+              {
+                "name": "mood_score",
+                "type": "INTEGER"
+              },
+              {
+                "name": "notes",
+                "type": "TEXT"
+              }
+            ],
+            "indexes": [
+              {
+                "name": "idx_mood_daily_user_date",
+                "columns": ["user_id", "date"],
+                "unique": true
+              }
+            ]
+          },
+          {
+            "name": "shopping_requests",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "primaryKey": true,
+                "default": "gen_random_uuid()"
+              },
+              {
+                "name": "user_id",
+                "type": "UUID",
+                "nullable": false
+              },
+              {
+                "name": "query",
+                "type": "TEXT",
+                "nullable": false
+              },
+              {
+                "name": "persona",
+                "type": "JSONB"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMP",
+                "default": "NOW()"
+              }
+            ],
+            "indexes": [
+              {
+                "name": "idx_shopping_requests_user_created",
+                "columns": ["user_id", "created_at"]
+              }
+            ]
+          },
+          {
+            "name": "shopping_suggestions",
+            "columns": [
+              {
+                "name": "id",
+                "type": "UUID",
+                "primaryKey": true,
+                "default": "gen_random_uuid()"
+              },
+              {
+                "name": "request_id",
+                "type": "UUID",
+                "nullable": false
+              },
+              {
+                "name": "product_name",
+                "type": "TEXT",
+                "nullable": false
+              },
+              {
+                "name": "product_url",
+                "type": "TEXT"
+              },
+              {
+                "name": "price",
+                "type": "NUMERIC(10,2)"
+              },
+              {
+                "name": "currency",
+                "type": "TEXT",
+                "default": "'USD'"
+              },
+              {
+                "name": "metadata",
+                "type": "JSONB"
+              },
+              {
+                "name": "created_at",
+                "type": "TIMESTAMP",
+                "default": "NOW()"
+              }
+            ],
+            "indexes": [
+              {
+                "name": "idx_shopping_suggestions_request",
+                "columns": ["request_id"]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "smartMemory": {
+    "namespaces": [
+      {
+        "name": "user_profile",
+        "description": "Long-term profile data for each user",
+        "keys": ["user_id", "work_style", "care_goals", "shopping_preferences"],
+        "ttl": null
+      },
+      {
+        "name": "lumi_lead",
+        "description": "Memory for Lumi Lead about teams, patterns, and preferences",
+        "keys": ["user_id", "team_name", "code_review_style", "manager_values"],
+        "ttl": null
+      },
+      {
+        "name": "lumi_care",
+        "description": "Memory for Lumi Care - emotional themes and recurring topics",
+        "keys": ["user_id", "long_term_themes", "coping_tools", "positive_memories"],
+        "ttl": null
+      },
+      {
+        "name": "lumi_shop",
+        "description": "Memory for Lumi Shop - styles, preferences, and history",
+        "keys": ["user_id", "style_profile", "brands_liked", "price_sensitivity"],
+        "ttl": null
+      }
+    ]
+  },
+  "smartInference": {
+    "workflows": [
+      {
+        "name": "lumi_lead_briefing",
+        "description": "Generates daily engineering briefing for a user",
+        "inputs": ["user_id", "time_window"],
+        "uses": {
+          "smartSQL": ["work_events"],
+          "smartMemory": ["user_profile", "lumi_lead"]
+        },
+        "outputs": ["briefing_markdown"],
+        "timeout": 30000
+      },
+      {
+        "name": "lumi_lead_pr_analysis",
+        "description": "Analyzes PR for risks and suggestions",
+        "inputs": ["user_id", "pr_text"],
+        "uses": {
+          "smartMemory": ["user_profile", "lumi_lead"],
+          "smartBuckets": ["lumi-pr-bucket"]
+        },
+        "outputs": ["summary", "risk_score", "suggestions"],
+        "timeout": 10000
+      },
+      {
+        "name": "lumi_care_session",
+        "description": "Handles a single Lumi Care emotional reflection session",
+        "inputs": ["user_id", "transcript"],
+        "uses": {
+          "smartMemory": ["user_profile", "lumi_care"],
+          "smartSQL": ["care_sessions", "mood_daily"]
+        },
+        "outputs": ["future_you_reply", "emotion_label", "mood_update"],
+        "timeout": 5000
+      },
+      {
+        "name": "lumi_shop_recommend",
+        "description": "Produces shopping recommendations for a given query",
+        "inputs": ["user_id", "query"],
+        "uses": {
+          "smartSQL": ["shopping_requests", "shopping_suggestions"],
+          "smartMemory": ["user_profile", "lumi_shop"],
+          "smartBuckets": ["lumi-shop-bucket"]
+        },
+        "outputs": ["product_list_markdown", "products"],
+        "timeout": 15000
+      }
+    ]
+  }
+}
