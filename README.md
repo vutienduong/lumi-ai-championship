@@ -2,11 +2,21 @@
 
 > **Your life OS powered by Raindrop + Cerebras + Vultr + ElevenLabs**
 
-Lumi is a multi-persona AI companion that adapts to your life with three specialized personas:
+Lumi is a production-ready multi-persona AI companion that adapts to your life with three specialized personas. Built with modern UI/UX, real-time AI integration, and comprehensive authentication.
 
-- **Lumi Lead** — Engineering manager assistant
-- **Lumi Care** — Voice-based health & emotional support
-- **Lumi Shop** — Personal shopper with smart recommendations
+- **Lumi Lead** — Engineering manager assistant with PR analysis and sprint forecasting
+- **Lumi Care** — Voice-based emotional support with mood tracking
+- **Lumi Shop** — Personal shopper with smart recommendations and price comparison
+
+**Latest Updates (v1.0.0)**:
+- ✅ Toast notification system
+- ✅ Skeleton loading states
+- ✅ User profile & settings pages
+- ✅ Dark mode toggle (light/dark/system)
+- ✅ User navigation menu
+- ✅ Error boundaries for graceful failures
+- ✅ Cerebras & ElevenLabs integration
+- ✅ Enhanced health check endpoint
 
 ## 🎯 Features
 
@@ -41,41 +51,95 @@ Lumi is a multi-persona AI companion that adapts to your life with three special
 - **SmartBuckets** - File storage (PRs, transcripts, product catalogs)
 - **SmartInference** - Multi-agent orchestration (3 persona workflows)
 
+## 🎨 UI Components & Features
+
+### Core Components
+- **Button**: Multiple variants (primary, secondary, ghost) with loading states
+- **Card**: Container with headers and hover effects
+- **Input/TextArea**: Form inputs with labels and validation
+- **Loading**: Spinner with custom messages
+- **Modal**: Overlay modals for dialogs
+
+### Advanced Components
+- **Charts**: VelocityChart, MoodChart, PriceHistoryChart (Recharts)
+- **Skeleton**: Loading placeholders with shimmer animation (SkeletonCard, SkeletonTable, SkeletonChart, SkeletonDashboard)
+- **Toast**: Slide-in notifications (success, error, warning, info)
+- **VoiceRecorder**: Browser microphone integration with audio playback
+- **UserMenu**: Dropdown navigation (profile, settings, logout)
+- **ErrorBoundary**: Graceful error handling with fallback UI
+- **ProtectedRoute**: Authentication wrapper for private pages
+
+### Contexts & State Management
+- **AuthContext**: Login, signup, logout, session persistence
+- **ToastContext**: Global notification system
+- **ThemeContext**: Dark/light/system theme with localStorage persistence
+
+### Pages
+- `/` - Home with persona switcher
+- `/login` & `/signup` - Authentication
+- `/profile` - User profile management
+- `/settings` - App settings with dark mode toggle
+- `/lead/*` - Dashboard, PR analysis, 1:1 prep, sprint outlook
+- `/care/*` - Voice sessions, mood tracking, reflections
+- `/shop/*` - Gift finder, outfit builder, price comparison, history
+
 ## 📁 Project Structure
 
 ```
 lumi-ai-championship/
 ├── frontend/
-│   └── nextjs-app/          # Next.js frontend application
-│       ├── pages/           # Routes and pages
-│       ├── components/      # React components
-│       ├── hooks/           # Custom hooks
-│       ├── utils/           # Utility functions
-│       └── styles/          # Global styles
+│   └── nextjs-app/               # Next.js frontend (TypeScript + Tailwind)
+│       ├── components/           # 15+ reusable UI components
+│       │   ├── Button.tsx
+│       │   ├── Card.tsx
+│       │   ├── Charts.tsx       # Data visualization
+│       │   ├── Toast.tsx        # Notifications
+│       │   ├── Skeleton.tsx     # Loading states
+│       │   ├── VoiceRecorder.tsx
+│       │   ├── UserMenu.tsx
+│       │   └── ErrorBoundary.tsx
+│       ├── contexts/             # React contexts
+│       │   ├── AuthContext.tsx
+│       │   ├── ToastContext.tsx
+│       │   └── ThemeContext.tsx
+│       ├── pages/                # 15+ Next.js pages
+│       │   ├── login.tsx & signup.tsx
+│       │   ├── profile.tsx & settings.tsx
+│       │   ├── lead/            # 4 Lead pages
+│       │   ├── care/            # 3 Care pages
+│       │   └── shop/            # 3 Shop pages
+│       ├── utils/
+│       │   └── api-client.ts    # Type-safe API client
+│       └── styles/
 │
 ├── backend/
-│   └── mcp-server/          # Raindrop MCP Server
+│   └── mcp-server/               # Express + MCP Server (TypeScript)
 │       └── src/
-│           ├── agents/      # Persona-specific logic
-│           │   ├── lead/    # Lumi Lead agents
-│           │   ├── care/    # Lumi Care agents
-│           │   └── shop/    # Lumi Shop agents
-│           ├── inference/   # AI service integrations
-│           ├── memory/      # SmartMemory client
-│           ├── buckets/     # SmartBuckets client
-│           ├── sql/         # SmartSQL client
-│           ├── types/       # TypeScript types
-│           └── utils/       # Utilities
+│           ├── agents/           # 10 AI agents
+│           │   ├── lead/        # 4 Lead agents
+│           │   ├── care/        # 3 Care agents
+│           │   └── shop/        # 3 Shop agents
+│           ├── services/        # External API clients
+│           │   ├── cerebras.ts  # Cerebras client
+│           │   └── elevenlabs.ts
+│           ├── memory/          # SmartMemory client
+│           ├── buckets/         # SmartBuckets client
+│           ├── sql/             # SmartSQL client
+│           ├── inference/       # SmartInference client
+│           ├── types/           # TypeScript types
+│           ├── utils/           # Utilities
+│           ├── index.ts         # 17+ REST endpoints
+│           └── scripts/
+│               └── init-db.sql  # PostgreSQL schema
 │
-├── infra/
-│   ├── raindrop.config.json # Smart Components config
-│   └── vultr/               # Vultr configuration
+├── docs/
+│   ├── PRD.md                   # Product requirements
+│   ├── CLAUDE.md                # Project instructions
+│   ├── tech-doc.md              # Technical documentation
+│   └── ux-wireframe.md          # UX wireframes
 │
-└── docs/
-    ├── PRD.md               # Product requirements
-    ├── CLAUDE.md            # Project instructions
-    ├── tech-doc.md          # Technical documentation
-    └── ux-wireframe.md      # UX designs
+├── PROGRESS.md                  # Implementation tracking
+└── README.md                    # This file
 ```
 
 ## 🚀 Getting Started
@@ -142,6 +206,38 @@ lumi-ai-championship/
    ```
    http://localhost:3000
    ```
+
+4. **Demo Login**
+   - Email: `demo@lumi.ai`
+   - Password: any password
+
+   The authentication is in demo mode for development. For production, integrate with your auth provider.
+
+## 🔌 API Endpoints
+
+### System
+- `GET /health` - Health check with uptime, memory, and service status
+
+### Lumi Lead
+- `POST /api/lead/briefing` - Generate daily briefing
+- `POST /api/lead/pr-analysis` - Analyze pull request with Cerebras
+- `POST /api/lead/one-on-one` - Prepare 1:1 meeting
+- `POST /api/lead/sprint-outlook` - Forecast sprint completion
+- `GET /api/lead/team-members` - List team members
+
+### Lumi Care
+- `POST /api/care/session` - Process voice session (with Cerebras emotion detection)
+- `GET /api/care/mood-timeline` - Get 7-day mood history
+- `POST /api/care/mood` - Log daily mood entry
+- `GET /api/care/reflections` - Get reflection cards
+
+### Lumi Shop
+- `POST /api/shop/gift-finder` - Find personalized gifts
+- `POST /api/shop/outfit-builder` - Build climate-aware outfits
+- `POST /api/shop/price-scout` - Compare prices across sources
+- `GET /api/shop/history` - Get shopping request history
+
+All endpoints return JSON and use standard HTTP status codes.
 
 ## 🔧 Development
 

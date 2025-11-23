@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { useAuth } from '@/contexts/AuthContext';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { UserMenu } from '@/components/UserMenu';
 
 type Persona = 'lead' | 'care' | 'shop';
 
 function HomePage() {
   const [activePersona, setActivePersona] = useState<Persona>('lead');
   const router = useRouter();
-  const { user, logout } = useAuth();
 
   return (
     <>
@@ -33,17 +32,7 @@ function HomePage() {
                   Lumi
                 </h1>
               </div>
-              <div className="flex items-center space-x-4">
-                <span className="text-sm text-slate-600 dark:text-slate-400">
-                  Welcome, {user?.name}
-                </span>
-                <button
-                  onClick={logout}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-lumi-primary transition-colors"
-                >
-                  Logout
-                </button>
-              </div>
+              <UserMenu />
             </div>
           </div>
         </header>

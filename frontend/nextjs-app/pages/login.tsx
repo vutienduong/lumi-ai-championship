@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/contexts/ToastContext';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { Card } from '@/components/Card';
@@ -9,17 +10,17 @@ import { Card } from '@/components/Card';
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
   const { login, loading } = useAuth();
+  const { success, error: showError } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
 
     try {
       await login(email, password);
+      success('Welcome back!');
     } catch (err: any) {
-      setError(err.message || 'Login failed');
+      showError(err.message || 'Login failed. Please try again.');
     }
   };
 
@@ -74,12 +75,6 @@ export default function LoginPage() {
                 fullWidth
                 autoComplete="current-password"
               />
-
-              {error && (
-                <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-                  <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-                </div>
-              )}
 
               <Button
                 type="submit"

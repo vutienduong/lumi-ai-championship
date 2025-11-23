@@ -32,11 +32,29 @@ app.use(express.urlencoded({ extended: true }));
 
 // Health check endpoint
 app.get('/health', (req: Request, res: Response) => {
+  const uptime = process.uptime();
+  const memoryUsage = process.memoryUsage();
+
   res.json({
     status: 'healthy',
     timestamp: new Date().toISOString(),
     service: 'lumi-mcp-server',
-    version: '0.1.0',
+    version: '1.0.0',
+    uptime: {
+      seconds: Math.floor(uptime),
+      formatted: `${Math.floor(uptime / 3600)}h ${Math.floor((uptime % 3600) / 60)}m ${Math.floor(uptime % 60)}s`,
+    },
+    memory: {
+      used: Math.floor(memoryUsage.heapUsed / 1024 / 1024),
+      total: Math.floor(memoryUsage.heapTotal / 1024 / 1024),
+      unit: 'MB',
+    },
+    environment: process.env.NODE_ENV || 'development',
+    services: {
+      cerebras: !!process.env.CEREBRAS_API_KEY,
+      elevenlabs: !!process.env.ELEVENLABS_API_KEY,
+      raindrop: !!process.env.RAINDROP_API_KEY,
+    },
   });
 });
 
