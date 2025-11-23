@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { Card, CardHeader } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
-import { Loading } from '@/components/Loading';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { UserMenu } from '@/components/UserMenu';
+import { SkeletonCard } from '@/components/Skeleton';
+import { useToast } from '@/contexts/ToastContext';
 import apiClient from '@/utils/api-client';
 
 function LumiShopDashboard() {
@@ -14,6 +16,7 @@ function LumiShopDashboard() {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'gifts' | 'outfits' | 'prices'>('gifts');
   const userId = 'demo-user';
+  const { success, error: showError } = useToast();
 
   // Gift Finder
   const handleFindGifts = async () => {
@@ -23,8 +26,10 @@ function LumiShopDashboard() {
       setLoading(true);
       const response = await apiClient.findGifts(userId, query);
       setRecommendations(response.data);
+      success(`Found ${response.data.suggestions?.length || 0} gift recommendations`);
     } catch (error) {
       console.error('Failed to find gifts:', error);
+      showError('Failed to find gifts. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -49,8 +54,10 @@ function LumiShopDashboard() {
         parseFloat(budget)
       );
       setOutfit(response.data);
+      success('Outfit built successfully!');
     } catch (error) {
       console.error('Failed to build outfit:', error);
+      showError('Failed to build outfit. Please try again.');
     } finally {
       setLoadingOutfit(false);
     }
@@ -68,8 +75,10 @@ function LumiShopDashboard() {
       setLoadingPrice(true);
       const response = await apiClient.comparePrice(productQuery);
       setPriceComparison(response.data);
+      success('Price comparison complete!');
     } catch (error) {
       console.error('Failed to compare prices:', error);
+      showError('Failed to compare prices. Please try again.');
     } finally {
       setLoadingPrice(false);
     }
@@ -85,19 +94,15 @@ function LumiShopDashboard() {
         <header className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-700 sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
-              <div className="flex items-center space-x-2">
+              <Link href="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
                 <div className="w-8 h-8 bg-gradient-to-br from-lumi-shop to-orange-600 rounded-lg flex items-center justify-center">
                   <span className="text-white font-bold text-lg">S</span>
                 </div>
                 <h1 className="text-xl font-bold text-slate-900 dark:text-white">
                   Lumi Shop
                 </h1>
-              </div>
-              <Link href="/">
-                <Button variant="ghost" size="sm">
-                  ← Back to Home
-                </Button>
               </Link>
+              <UserMenu />
             </div>
           </div>
         </header>
@@ -170,9 +175,7 @@ function LumiShopDashboard() {
                 <CardHeader title="Recommendations" subtitle="AI-powered gift suggestions" />
 
                 {loading && (
-                  <div className="py-12">
-                    <Loading text="Finding perfect gifts..." />
-                  </div>
+                  <SkeletonCard />
                 )}
 
                 {!loading && !recommendations && (
@@ -290,9 +293,7 @@ function LumiShopDashboard() {
                 <CardHeader title="Your Outfit" subtitle="Curated for you" />
 
                 {loadingOutfit && (
-                  <div className="py-12">
-                    <Loading text="Creating your perfect outfit..." />
-                  </div>
+                  <SkeletonCard />
                 )}
 
                 {!loadingOutfit && !outfit && (
@@ -387,9 +388,7 @@ function LumiShopDashboard() {
                 <CardHeader title="Price Comparison" subtitle="Best deals found" />
 
                 {loadingPrice && (
-                  <div className="py-12">
-                    <Loading text="Scouting prices..." />
-                  </div>
+                  <SkeletonCard />
                 )}
 
                 {!loadingPrice && !priceComparison && (

@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { Card, CardHeader } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { TextArea } from '@/components/Input';
-import { Loading } from '@/components/Loading';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { VoiceRecorder } from '@/components/VoiceRecorder';
 import { MoodChart } from '@/components/Charts';
+import { UserMenu } from '@/components/UserMenu';
+import { SkeletonChart } from '@/components/Skeleton';
+import { useToast } from '@/contexts/ToastContext';
 import apiClient from '@/utils/api-client';
 
 function LumiCareDashboard() {
@@ -18,6 +20,7 @@ function LumiCareDashboard() {
   const [loadingTimeline, setLoadingTimeline] = useState(true);
   const [inputMode, setInputMode] = useState<'text' | 'voice'>('text');
   const userId = 'demo-user';
+  const { success, error: showError } = useToast();
 
   useEffect(() => {
     loadMoodTimeline();
@@ -30,6 +33,7 @@ function LumiCareDashboard() {
       setTimeline(response.data);
     } catch (error) {
       console.error('Failed to load mood timeline:', error);
+      showError('Failed to load mood timeline');
     } finally {
       setLoadingTimeline(false);
     }
@@ -42,11 +46,14 @@ function LumiCareDashboard() {
       setLoading(true);
       const response = await apiClient.processCareSession(userId, transcript);
       setSession(response.data);
+      success('Session processed successfully');
 
       // Reload mood timeline
       await loadMoodTimeline();
+      setTranscript(''); // Clear the input
     } catch (error) {
       console.error('Failed to process session:', error);
+      showError('Failed to process session. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -75,19 +82,15 @@ function LumiCareDashboard() {
         <header className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-700 sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
-              <div className="flex items-center space-x-2">
+              <Link href="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
                 <div className="w-8 h-8 bg-gradient-to-br from-lumi-care to-green-600 rounded-lg flex items-center justify-center">
                   <span className="text-white font-bold text-lg">C</span>
                 </div>
                 <h1 className="text-xl font-bold text-slate-900 dark:text-white">
                   Lumi Care
                 </h1>
-              </div>
-              <Link href="/">
-                <Button variant="ghost" size="sm">
-                  ← Back to Home
-                </Button>
               </Link>
+              <UserMenu />
             </div>
           </div>
         </header>
@@ -189,9 +192,7 @@ function LumiCareDashboard() {
               />
 
               {loading && (
-                <div className="py-12">
-                  <Loading text="Processing your session with care..." />
-                </div>
+                <SkeletonChart />
               )}
 
               {!loading && !session && (
@@ -261,9 +262,7 @@ function LumiCareDashboard() {
             />
 
             {loadingTimeline && (
-              <div className="py-8">
-                <Loading text="Loading mood timeline..." />
-              </div>
+              <SkeletonChart />
             )}
 
             {!loadingTimeline && timeline && (
