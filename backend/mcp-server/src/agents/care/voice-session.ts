@@ -2,8 +2,8 @@ import { smartSQL } from '../../sql/client';
 import { smartMemory } from '../../memory/client';
 import { smartInference } from '../../inference/client';
 import { smartBuckets } from '../../buckets/client';
-import { cerebrasClient } from '../../inference/cerebras';
-import { elevenLabsClient } from '../../inference/elevenlabs';
+import { getCerebrasClient } from '../../services/cerebras';
+import { getElevenLabsClient } from '../../services/elevenlabs';
 import { logger } from '../../utils/logger';
 import { CareSessionResponse } from '../../types';
 
@@ -19,7 +19,10 @@ export class VoiceSessionAgent {
       // 1. Transcribe audio if provided
       let sessionTranscript = transcript;
       if (audioData && !transcript) {
-        sessionTranscript = await elevenLabsClient.transcribeVoiceSession(audioData);
+        const elevenLabs = getElevenLabsClient();
+        const audioBuffer = typeof audioData === 'string' ? Buffer.from(audioData, 'base64') : audioData;
+        const transcription = await elevenLabs.transcribeAudio(audioBuffer);
+        sessionTranscript = transcription.text;
         logger.debug('Audio transcribed', { transcriptLength: sessionTranscript?.length });
       }
 
@@ -28,8 +31,9 @@ export class VoiceSessionAgent {
       }
 
       // 2. Use Cerebras for ultra-fast emotion detection
-      const emotionAnalysis = await cerebrasClient.detectEmotion(sessionTranscript);
-      logger.debug('Emotion detected', { emotion: emotionAnalysis.emotion });
+      const cerebras = getCerebrasClient();
+      const emotionAnalysis = await cerebras.detectEmotion(sessionTranscript);
+      logger.debug('Emotion detected', { emotion: emotionAnalysis.label });
 
       // 3. Get user's care memory for context
       const careMemory = await smartMemory.getCareMemory(userId);
@@ -43,23 +47,24 @@ export class VoiceSessionAgent {
 
       // 5. Generate voice response using ElevenLabs
       const replyText = inferenceResult.future_you_reply || this.generateFallbackReply(
-        emotionAnalysis.emotion
+        emotionAnalysis.label
       );
 
       // Note: In production, convert replyText to voice
-      // const voiceResponse = await elevenLabsClient.generateCareVoice(replyText);
+      // const elevenLabs = getElevenLabsClient();
+      // const voiceResponse = await elevenLabs.synthesizeText(replyText, 'care');
 
       // 6. Save session to database
       await this.saveSession(
         userId,
         sessionTranscript,
-        emotionAnalysis.emotion,
+        emotionAnalysis.label,
         replyText
       );
 
       // 7. Update mood tracking
       const moodUpdate = {
-        label: emotionAnalysis.sentiment,
+        label: emotionAnalysis.label,
         score: Math.round(emotionAnalysis.confidence * 10),
       };
 
@@ -72,13 +77,13 @@ export class VoiceSessionAgent {
 
       const response: CareSessionResponse = {
         reply: replyText,
-        emotionLabel: emotionAnalysis.emotion,
+        emotionLabel: emotionAnalysis.label,
         moodUpdate,
       };
 
       logger.info('Care session processed', {
         userId,
-        emotion: emotionAnalysis.emotion,
+        emotion: emotionAnalysis.label,
       });
 
       return response;
