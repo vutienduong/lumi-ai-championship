@@ -5,9 +5,10 @@ import { Card, CardHeader } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { Loading } from '@/components/Loading';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
 import apiClient from '@/utils/api-client';
 
-export default function LumiShopDashboard() {
+function LumiShopDashboard() {
   const [query, setQuery] = useState('');
   const [recommendations, setRecommendations] = useState<any>(null);
   const [loading, setLoading] = useState(false);
@@ -464,5 +465,13 @@ export default function LumiShopDashboard() {
         </main>
       </div>
     </>
+  );
+}
+
+export default function ShopPage() {
+  return (
+    <ProtectedRoute>
+      <LumiShopDashboard />
+    </ProtectedRoute>
   );
 }

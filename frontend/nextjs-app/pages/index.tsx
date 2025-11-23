@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import Head from 'next/head';
+import { useRouter } from 'next/router';
+import { useAuth } from '@/contexts/AuthContext';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
 
 type Persona = 'lead' | 'care' | 'shop';
 
-export default function Home() {
+function HomePage() {
   const [activePersona, setActivePersona] = useState<Persona>('lead');
+  const router = useRouter();
+  const { user, logout } = useAuth();
 
   return (
     <>
@@ -29,10 +34,13 @@ export default function Home() {
                 </h1>
               </div>
               <div className="flex items-center space-x-4">
-                <button className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-lumi-primary transition-colors">
-                  Profile
-                </button>
-                <button className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-lumi-primary transition-colors">
+                <span className="text-sm text-slate-600 dark:text-slate-400">
+                  Welcome, {user?.name}
+                </span>
+                <button
+                  onClick={logout}
+                  className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-lumi-primary transition-colors"
+                >
                   Logout
                 </button>
               </div>
@@ -141,14 +149,23 @@ export default function Home() {
                 </div>
               </div>
               <div className="flex gap-4 mt-6">
-                <button className="px-4 py-2 bg-lumi-lead text-white rounded-lg hover:bg-blue-600 transition-colors">
-                  View PR Risks
+                <button
+                  onClick={() => router.push('/lead')}
+                  className="px-4 py-2 bg-lumi-lead text-white rounded-lg hover:bg-blue-600 transition-colors"
+                >
+                  Go to Dashboard
                 </button>
-                <button className="px-4 py-2 bg-lumi-lead text-white rounded-lg hover:bg-blue-600 transition-colors">
+                <button
+                  onClick={() => router.push('/lead/one-on-one')}
+                  className="px-4 py-2 bg-lumi-lead text-white rounded-lg hover:bg-blue-600 transition-colors"
+                >
                   Prepare 1:1s
                 </button>
-                <button className="px-4 py-2 bg-lumi-lead text-white rounded-lg hover:bg-blue-600 transition-colors">
-                  Generate Summary
+                <button
+                  onClick={() => router.push('/lead/sprint')}
+                  className="px-4 py-2 bg-lumi-lead text-white rounded-lg hover:bg-blue-600 transition-colors"
+                >
+                  Sprint Outlook
                 </button>
               </div>
             </div>
@@ -166,9 +183,20 @@ export default function Home() {
                 <p className="text-lg text-slate-700 dark:text-slate-300 mb-6">
                   How are you feeling today?
                 </p>
-                <button className="px-6 py-3 bg-lumi-care text-white rounded-lg hover:bg-green-600 transition-colors font-medium">
-                  Start Voice Session
-                </button>
+                <div className="flex gap-4 justify-center">
+                  <button
+                    onClick={() => router.push('/care')}
+                    className="px-6 py-3 bg-lumi-care text-white rounded-lg hover:bg-green-600 transition-colors font-medium"
+                  >
+                    Start Session
+                  </button>
+                  <button
+                    onClick={() => router.push('/care/reflections')}
+                    className="px-6 py-3 bg-lumi-care text-white rounded-lg hover:bg-green-600 transition-colors font-medium"
+                  >
+                    View Reflections
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -189,14 +217,33 @@ export default function Home() {
                     className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-lumi-shop focus:border-transparent"
                   />
                 </div>
-                <button className="w-full px-6 py-3 bg-lumi-shop text-white rounded-lg hover:bg-orange-600 transition-colors font-medium">
-                  Generate Suggestions
-                </button>
+                <div className="flex gap-4">
+                  <button
+                    onClick={() => router.push('/shop')}
+                    className="flex-1 px-6 py-3 bg-lumi-shop text-white rounded-lg hover:bg-orange-600 transition-colors font-medium"
+                  >
+                    Find Gifts & Outfits
+                  </button>
+                  <button
+                    onClick={() => router.push('/shop/history')}
+                    className="flex-1 px-6 py-3 bg-lumi-shop text-white rounded-lg hover:bg-orange-600 transition-colors font-medium"
+                  >
+                    Shopping History
+                  </button>
+                </div>
               </div>
             </div>
           )}
         </main>
       </div>
     </>
+  );
+}
+
+export default function Home() {
+  return (
+    <ProtectedRoute>
+      <HomePage />
+    </ProtectedRoute>
   );
 }

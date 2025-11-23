@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { Card, CardHeader } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { Loading } from '@/components/Loading';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { VelocityChart } from '@/components/Charts';
 import apiClient from '@/utils/api-client';
 
-export default function LumiLeadDashboard() {
+function LumiLeadDashboard() {
   const [briefing, setBriefing] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const userId = 'demo-user'; // TODO: Get from auth context
@@ -207,8 +209,37 @@ export default function LumiLeadDashboard() {
               </div>
             )}
           </Card>
+
+          {/* Activity Trend Chart */}
+          {briefing && briefing.events && briefing.events.length > 0 && (
+            <Card className="mt-8">
+              <CardHeader
+                title="Activity Trend (Last 7 Days)"
+                subtitle="Events per day"
+              />
+              <VelocityChart
+                data={[
+                  { date: '12/16', events: 8 },
+                  { date: '12/17', events: 12 },
+                  { date: '12/18', events: 15 },
+                  { date: '12/19', events: 10 },
+                  { date: '12/20', events: 18 },
+                  { date: '12/21', events: 14 },
+                  { date: 'Today', events: briefing.metrics?.totalEvents || 0 },
+                ]}
+              />
+            </Card>
+          )}
         </main>
       </div>
     </>
+  );
+}
+
+export default function LeadPage() {
+  return (
+    <ProtectedRoute>
+      <LumiLeadDashboard />
+    </ProtectedRoute>
   );
 }

@@ -5,14 +5,18 @@ import { Card, CardHeader } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { TextArea } from '@/components/Input';
 import { Loading } from '@/components/Loading';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { VoiceRecorder } from '@/components/VoiceRecorder';
+import { MoodChart } from '@/components/Charts';
 import apiClient from '@/utils/api-client';
 
-export default function LumiCareDashboard() {
+function LumiCareDashboard() {
   const [transcript, setTranscript] = useState('');
   const [session, setSession] = useState<any>(null);
   const [timeline, setTimeline] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [loadingTimeline, setLoadingTimeline] = useState(true);
+  const [inputMode, setInputMode] = useState<'text' | 'voice'>('text');
   const userId = 'demo-user';
 
   useEffect(() => {
@@ -108,26 +112,64 @@ export default function LumiCareDashboard() {
               <CardHeader
                 title="Start a Session"
                 subtitle="Share what's on your mind"
+                action={
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant={inputMode === 'text' ? 'primary' : 'ghost'}
+                      onClick={() => setInputMode('text')}
+                    >
+                      ✍️ Text
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={inputMode === 'voice' ? 'primary' : 'ghost'}
+                      onClick={() => setInputMode('voice')}
+                    >
+                      🎤 Voice
+                    </Button>
+                  </div>
+                }
               />
 
               <div className="space-y-4">
-                <TextArea
-                  value={transcript}
-                  onChange={(e) => setTranscript(e.target.value)}
-                  placeholder="I'm feeling..."
-                  rows={8}
-                  fullWidth
-                />
+                {inputMode === 'text' ? (
+                  <TextArea
+                    value={transcript}
+                    onChange={(e) => setTranscript(e.target.value)}
+                    placeholder="I'm feeling..."
+                    rows={8}
+                    fullWidth
+                  />
+                ) : (
+                  <VoiceRecorder
+                    onTranscriptComplete={(text) => setTranscript(text)}
+                  />
+                )}
 
-                <Button
-                  onClick={handleStartSession}
-                  disabled={!transcript.trim() || loading}
-                  loading={loading}
-                  fullWidth
-                  variant="primary"
-                >
-                  {loading ? 'Processing...' : 'Start Session'}
-                </Button>
+                {inputMode === 'text' && (
+                  <Button
+                    onClick={handleStartSession}
+                    disabled={!transcript.trim() || loading}
+                    loading={loading}
+                    fullWidth
+                    variant="primary"
+                  >
+                    {loading ? 'Processing...' : 'Start Session'}
+                  </Button>
+                )}
+
+                {inputMode === 'voice' && transcript && (
+                  <Button
+                    onClick={handleStartSession}
+                    disabled={!transcript.trim() || loading}
+                    loading={loading}
+                    fullWidth
+                    variant="primary"
+                  >
+                    {loading ? 'Processing...' : 'Process Voice Session'}
+                  </Button>
+                )}
 
                 <div className="flex items-start space-x-2 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
                   <span className="text-green-600 dark:text-green-400">💚</span>
@@ -226,6 +268,22 @@ export default function LumiCareDashboard() {
 
             {!loadingTimeline && timeline && (
               <div className="space-y-6">
+                {/* Mood Chart Visualization */}
+                {timeline.entries && timeline.entries.length > 0 && (
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-3">
+                      Mood Trend
+                    </h3>
+                    <MoodChart
+                      data={timeline.entries.map((entry: any) => ({
+                        date: new Date(entry.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                        score: entry.moodScore,
+                        label: entry.moodLabel,
+                      }))}
+                    />
+                  </div>
+                )}
+
                 {/* Trends Summary */}
                 {timeline.trends && (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -296,5 +354,13 @@ export default function LumiCareDashboard() {
         </main>
       </div>
     </>
+  );
+}
+
+export default function CarePage() {
+  return (
+    <ProtectedRoute>
+      <LumiCareDashboard />
+    </ProtectedRoute>
   );
 }
