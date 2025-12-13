@@ -305,7 +305,7 @@ This project targets multiple hackathon categories:
 
 ## 📝 License
 
-This project is for hackathon purposes.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ## 🤝 Contributing
 
